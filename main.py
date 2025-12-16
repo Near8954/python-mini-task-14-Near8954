@@ -3,16 +3,29 @@ from typing import List
 from threading import Thread
 from copy import deepcopy
 import random
+import time
+import functools
 
 stack = []
 
-N = 10
+N = 500
 
 produced = 0
 
 lock = threading.Lock()
 
-Consumer_n = 3
+Consumer_n = 20
+
+
+def print_time(func):
+    @functools.wraps(func)
+    def inner(*args, **kwargs):
+        start = time.time()
+        result = func(*args, **kwargs)
+        end = time.time()
+        print(f"Function {func.__name__} took {end - start} seconds.")
+        return result
+    return inner
 
 
 def multiply_matrices(a: List[List[int]], b: List[List[int]]) -> List[List[int]]:
@@ -35,10 +48,12 @@ def matrix_power(matrix: List[List[int]], times: int) -> List[List[int]]:
 def producer(stack: List[tuple[int, int, int]]):
     global produced
     for i in range(N):
-        item = (i + 1, i + 2, random.randint(1, 5))
+        lst = [(random.randint(1, 10), random.randint(
+            1, 10), random.randint(1, 10)) for _ in range(20)]
         with lock:
-            stack.append(item)
-            print(f"Produced: {item}")
+            for item in lst:
+                stack.append(item)
+                print(f"Produced: {item}")
         produced += 1
 
 
@@ -59,7 +74,8 @@ def consumer(stack: List[tuple[int, int, int]]):
             print(f"Consumed: {item} -> Sum: {sum_result}")
 
 
-if __name__ == "__main__":
+@print_time
+def run_program():
     producer_thread = Thread(target=producer, args=(stack,))
     consumers = [Thread(target=consumer, args=(stack,))
                  for _ in range(Consumer_n)]
@@ -71,3 +87,7 @@ if __name__ == "__main__":
     producer_thread.join()
     for consumer_thread in consumers:
         consumer_thread.join()
+
+
+if __name__ == "__main__":
+    run_program()
